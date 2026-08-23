@@ -1,0 +1,22 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function ownsProfile(userId) {
+      return signedIn() && request.auth.uid == userId;
+    }
+
+    match /users/{userId} {
+      allow create: if ownsProfile(userId);
+      allow read, update, delete: if ownsProfile(userId);
+
+      match /farmData/{collectionId}/records/{recordId} {
+        allow read, write: if ownsProfile(userId);
+      }
+    }
+  }
+}
